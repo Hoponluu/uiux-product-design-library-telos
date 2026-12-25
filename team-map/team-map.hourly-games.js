@@ -59,13 +59,12 @@ async function requestAwards(){
   } catch (e) { awardRetryAt = Date.now() + 60000; }   // mất mạng: thử lại sau
   awardBusy = false;
 }
-// hiển thị mã: chip trong lưới, dòng trong thẻ đồng xu, thông báo mở huy hiệu
+// hiển thị mã: chip trong lưới, dòng dưới thẻ và mặt sau thẻ hologram, thông báo mở huy hiệu
 const codeHtml = id => { const a = awardOf(id); if (a) return `<code class="h-awid">${esc(a.code)}</code>`;
   return needsAward(id) ? `<code class="h-awid wait">${L('Đang cấp mã…', 'Issuing ID…')}</code>` : ''; };
 function refreshAwardUI(){
   document.querySelectorAll('[data-awid]').forEach(x => { x.innerHTML = codeHtml(x.dataset.awid); });
-  if (viewer && awardOf(viewer.b.id) && !viewer.codeShown){ viewer.codeShown = true; viewer.scene.destroy(); const cv = viewer.box.querySelector('canvas');
-    viewer.scene = COIN.scene(cv, viewer.b, ST.badges[viewer.b.id], Object.assign({ serial:awardOf(viewer.b.id).code }, coinOpts)); }
+  [viewer, badgeShow].forEach(v => { const a = v && v.b && awardOf(v.b.id); if (a && v.card) v.card.setSerial(a.code); });
 }
 const slotNow = () => H.slotAt(HD.config);
 const roleName = id => (D.ROLES[id] || {}).title || id;
@@ -459,21 +458,22 @@ function splash(kind, sub, text, then, ms = 2000, mode = 'lose', extra = ''){
     <h2>${esc(L(t[1], t[2]))}</h2>${extra}${sub ? `<p class="h-splash-sub">${esc(sub)}</p>` : ''}${text ? `<p class="h-splash-txt">${esc(text)}</p>` : ''}</div><i class="h-splash-bar" style="animation-duration:${ms}ms"></i>`);
   splashT = setTimeout(() => hideSplash(() => { splashing = false; if (E.player.frozenUntil === Infinity && !E.player.ko) E.player.frozenUntil = 0; then && then(); }), ms);
 }
-// mở huy hiệu: thông báo giữa màn hình, đồng xu 3D xoay, không tự tắt (có nút đóng); nhiều huy hiệu thì lần lượt
+// mở huy hiệu: thông báo giữa màn hình, thẻ hologram bay vào, không tự tắt (có nút đóng); nhiều huy hiệu thì lần lượt
 let badgeShow = null;
 function showBadges(ids, then){
   if (!ids.length){ then && then(); return; }
-  let i = 0, coin = null;
-  const close = (next) => { if (coin){ coin.destroy(); coin = null; } badgeShow = null; hideSplash(next); };
+  let i = 0, card = null;
+  const close = (next) => { if (card){ card.destroy(); card = null; } badgeShow = null; hideSplash(next); };
   const render = () => {
-    const b = HD.badges.find(x => x.id === ids[i]); if (coin){ coin.destroy(); coin = null; }
+    const b = HD.badges.find(x => x.id === ids[i]); if (card){ card.destroy(); card = null; }
     showSplash('badge', `<button class="h-splash-x" type="button" data-bs="close" aria-label="${L('Đóng', 'Close')}">×</button>
       <div class="h-splash-in"><p class="h-splash-eye">🏅 ${L('Mở huy hiệu mới', 'New badge unlocked')}${ids.length > 1 ? ` · ${i + 1}/${ids.length}` : ''}</p>
-      <canvas class="h-splash-coin" width="440" height="440"></canvas>
-      <h2>${esc(b.name)}</h2><p class="h-splash-txt">${esc(b.desc)}</p><p class="h-splash-code" data-awid="${esc(b.id)}">${codeHtml(b.id)}</p>
+      <h2 class="h-sr">${esc(b.name)}</h2><div class="h-splash-holo"></div>
+      <p class="h-splash-txt">${esc(b.desc)}</p><p class="h-splash-code" data-awid="${esc(b.id)}">${codeHtml(b.id)}</p>
       <div class="h-splash-row"><button class="btn h-splash-btn" type="button" data-bs="view">${L('Xem huy hiệu', 'See badges')}</button>
         <button class="btn h-splash-btn ghost" type="button" data-bs="next">${i < ids.length - 1 ? L('Huy hiệu tiếp', 'Next badge') : L('Đóng', 'Close')}</button></div></div>`);
-    coin = COIN.scene(splashEl.querySelector('.h-splash-coin'), b, ST.badges[b.id], Object.assign({ intro:true }, coinOpts));
+    card = COIN.card(splashEl.querySelector('.h-splash-holo'), b, ST.badges[b.id], Object.assign({ intro:true }, holoOpts(b.id)));
+    badgeShow = { close:() => close(then), b, card };
     splashEl.querySelectorAll('[data-bs]').forEach(x => x.onclick = () => {
       const k = x.dataset.bs;
       if (k === 'view') return close(() => openBadges(b.id));
@@ -481,7 +481,6 @@ function showBadges(ids, then){
       close(then);
     });
   };
-  badgeShow = { close:() => close(then) };
   render();
 }
 
@@ -932,7 +931,7 @@ GAMES.gossip = { start(g){
 } };
 
 // ════════════════════════════════════════════════════════
-// HUY HIỆU + ĐỒNG XU 3D
+// HUY HIỆU + THẺ HOLOGRAM 3D
 // ════════════════════════════════════════════════════════
 const COND = {
   wins:(b, a) => L(`Thắng "${a}" ${b.threshold} lần`, `Win "${a}" ${b.threshold} times`),
@@ -948,8 +947,9 @@ const COND = {
 };
 const condText = b => (COND[b.type] || (() => ''))(b, b.action && HD.actions[b.action] ? HD.actions[b.action].name : '');
 const dateText = iso => { try { return new Date(iso).toLocaleDateString(E.LANG === 'en' ? 'en-GB' : 'vi-VN'); } catch (e) { return ''; } };
-// mặt đồng xu mặc định / đồng xu 3D: team-map.coin.js (dùng chung với bản xem trước trong CMS)
-const COIN = window.TM_COIN, coinOpts = { drawLogo:E.drawLogo, dateText, reduceMotion };
+// hình mặc định / thẻ hologram: team-map.coin.js (dùng chung với bản xem trước trong CMS)
+const COIN = window.TM_COIN;
+const holoOpts = id => ({ dateText, reduceMotion, en:E.LANG === 'en', serial:(awardOf(id) || {}).code, serialWait:needsAward(id) ? L('Đang cấp mã…', 'Issuing ID…') : '' });
 const faceUrl = new Map();
 function coinImg(b){ if (b.image) return b.image; if (!faceUrl.has(b.rim)) faceUrl.set(b.rim, COIN.logoFace(b.rim, 256, E.drawLogo).toDataURL()); return faceUrl.get(b.rim); }
 
@@ -957,12 +957,12 @@ function openBadges(focus){
   E.closeSheets(); const n = HD.badges.filter(b => ST.badges[b.id]).length;
   badgesEl.innerHTML = `<button class="btn btn-ghost close-list" data-b="close">${L('Quay lại mô hình 3D', 'Back to the 3D map')}</button><div class="inner">
     <p class="eyebrow">${L('Product Map', 'Product Map')}</p><h1>${L('Huy hiệu', 'Badges')} <span class="h-n">${n}/${HD.badges.length}</span></h1>
-    <p class="lead">${L('Bấm vào một đồng nghiệp rồi chọn trò để chơi, thắng để mở huy hiệu. Bấm vào huy hiệu đã mở để xoay đồng xu và lưu ảnh khoe bạn bè.', 'Click a coworker and pick a game; win to unlock badges. Tap an unlocked badge to spin the coin and save an image to share.')}</p>
+    <p class="lead">${L('Bấm vào một đồng nghiệp rồi chọn trò để chơi, thắng để mở huy hiệu. Bấm vào huy hiệu đã mở để cầm xoay thẻ hologram và lưu ảnh khoe bạn bè.', 'Click a coworker and pick a game; win to unlock badges. Tap an unlocked badge to spin its hologram card and save an image to share.')}</p>
     <p class="h-store">${storeOk ? L('Huy hiệu lưu trên trình duyệt này. Đổi máy hoặc xoá dữ liệu trình duyệt là mất.', 'Badges are saved in this browser. Switching devices or clearing browser data loses them.')
       : L('Trình duyệt đang chặn lưu dữ liệu (chế độ riêng tư?), nên huy hiệu sẽ không được giữ lại.', 'This browser blocks saving data (private mode?), so badges will not be kept.')}</p>
     <div class="h-grid">${HD.badges.map(b => { const got = ST.badges[b.id];
       if (!got && b.hidden) return `<div class="h-badge locked"><div class="coin2d dark"></div><b>???</b><span>${L('Huy hiệu ẩn', 'Hidden badge')}</span></div>`;
-      return `<button class="h-badge${got ? '' : ' dim'}" data-b="${got ? 'view' : ''}" data-id="${esc(b.id)}"${got ? '' : ' disabled'}>
+      return `<button class="h-badge${got ? ' got' : ' dim'}" data-b="${got ? 'view' : ''}" data-id="${esc(b.id)}"${got ? '' : ' disabled'}>
         <div class="coin2d" style="--rim:${b.rim}"><img src="${esc(coinImg(b))}" alt="" crossorigin="anonymous" loading="lazy"></div>
         <b>${esc(b.name)}</b><span>${got ? esc(b.desc) : esc(condText(b))}</span>${got ? `<small>${dateText(got)}</small><span class="h-awslot" data-awid="${esc(b.id)}">${codeHtml(b.id)}</span>` : ''}
         ${b.reward.status === 'coming' ? `<em class="chip draft">${L('Quà: sắp có', 'Gift: coming soon')}</em>` : ''}</button>`; }).join('')}</div></div>`;
@@ -977,32 +977,30 @@ let viewer = null;
 function viewCoin(b, intro){
   if (!b || !ST.badges[b.id]) return; closeCoin();
   const box = el('div', { className:'h-coinbox' }, `<div class="card h-coincard" role="dialog" aria-modal="true" aria-label="${esc(b.name)}">
-    <button class="close" aria-label="${L('Đóng', 'Close')}">×</button><canvas class="h-coin3d" width="360" height="360"></canvas>
-    <h2>${esc(b.name)}</h2><p>${esc(b.desc)}</p><small>${L('Đạt ngày', 'Earned on')} ${dateText(ST.badges[b.id])}</small>
+    <button class="close" aria-label="${L('Đóng', 'Close')}">×</button>
+    <h2 class="h-sr">${esc(b.name)}</h2><div class="h-holo"></div><p>${esc(b.desc)}</p><small>${L('Đạt ngày', 'Earned on')} ${dateText(ST.badges[b.id])}</small>
     <div class="h-awline"><span data-awid="${esc(b.id)}">${codeHtml(b.id)}</span></div>
     ${b.reward.status === 'coming' ? `<p><em class="chip draft">${L('Quà: sắp có', 'Gift: coming soon')}</em></p>` : ''}
     <div class="row">${b.reward.status === 'open' && b.reward.url ? `<a class="btn btn-ghost" href="${esc(b.reward.url)}" target="_blank" rel="noopener">${esc(b.reward.title || L('Nhận quà', 'Get the gift'))}</a>` : ''}
       <button class="btn btn-primary" data-c="save">${L('Lưu ảnh', 'Save image')}</button></div>
-    <p class="h-hint">${L('Kéo để xoay đồng xu', 'Drag to spin the coin')}</p></div>`);
+    <p class="h-hint">${L('Kéo để xoay, bấm vào thẻ để lật mặt sau', 'Drag to spin, tap the card to flip it')}</p></div>`);
   badgesEl.appendChild(box); badgesEl.classList.add('h-coin-open');
-  viewer = { box, scene:COIN.scene(box.querySelector('canvas'), b, ST.badges[b.id], Object.assign({ intro, serial:(awardOf(b.id) || {}).code }, coinOpts)), b, codeShown:!!awardOf(b.id) };
+  viewer = { box, card:COIN.card(box.querySelector('.h-holo'), b, ST.badges[b.id], Object.assign({ intro }, holoOpts(b.id))), b };
   box.querySelector('.close').onclick = closeCoin;
   box.addEventListener('click', e => { if (e.target === box) closeCoin(); });
   box.querySelector('[data-c="save"]').onclick = () => saveImage(b);
 }
-function closeCoin(){ if (!viewer) return; viewer.scene.destroy(); viewer.box.remove(); viewer = null; badgesEl.classList.remove('h-coin-open'); }
+function closeCoin(){ if (!viewer) return; viewer.card.destroy(); viewer.box.remove(); viewer = null; badgesEl.classList.remove('h-coin-open'); }
 
-// --- "Lưu ảnh": thẻ PNG 1080 × 1350, đồng xu đúng góc đang xoay ---
+// --- "Lưu ảnh": thẻ PNG 1080 × 1350, thẻ hologram ở một góc nghiêng cố định ---
 async function saveImage(b){
   if (!viewer || !ST.badges[b.id]) return;
   const W = 1080, Hh = 1350, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d');
   const grd = g.createLinearGradient(0, 0, 0, Hh); grd.addColorStop(0, '#241354'); grd.addColorStop(1, '#170B3D'); g.fillStyle = grd; g.fillRect(0, 0, W, Hh);
-  g.fillStyle = 'rgba(233,47,124,.18)'; g.beginPath(); g.arc(W/2, 520, 380, 0, 7); g.fill();
-  viewer.scene.render();
-  try { g.drawImage(viewer.box.querySelector('canvas'), W/2 - 340, 180, 680, 680); } catch (e) {}
-  g.textAlign = 'center'; g.fillStyle = '#FFC53D'; g.font = '600 34px Oswald, "Be Vietnam Pro", sans-serif'; g.fillText(L('HUY HIỆU · PRODUCT MAP', 'BADGE · PRODUCT MAP'), W/2, 120);
-  g.fillStyle = '#FFFFFF'; g.font = '700 64px "Be Vietnam Pro", sans-serif'; wrap(g, b.name, W/2, 960, 900, 74, 2);
-  g.fillStyle = '#D9D2F2'; g.font = '500 38px "Be Vietnam Pro", sans-serif'; wrap(g, b.desc, W/2, 1080, 880, 50, 3);
+  g.fillStyle = 'rgba(233,47,124,.18)'; g.beginPath(); g.arc(W/2, 540, 420, 0, 7); g.fill();
+  try { const shot = await viewer.card.snapshot(740); g.drawImage(shot, W/2 - shot.width/2, 545 - shot.height/2); } catch (e) { console.warn('[Team Map] thẻ hologram:', e); }
+  g.textAlign = 'center'; g.fillStyle = '#FFC53D'; g.font = '600 34px Oswald, "Be Vietnam Pro", sans-serif'; g.fillText(L('HUY HIỆU · PRODUCT MAP', 'BADGE · PRODUCT MAP'), W/2, 104);
+  g.fillStyle = '#D9D2F2'; g.font = '500 38px "Be Vietnam Pro", sans-serif'; wrap(g, b.desc, W/2, 1020, 880, 50, 3);
   const aw = awardOf(b.id);
   g.fillStyle = '#BEB3DA'; g.font = '500 30px "Be Vietnam Pro", sans-serif'; g.fillText(`${L('Đạt ngày', 'Earned on')} ${dateText(ST.badges[b.id])}`, W/2, aw ? 1188 : 1215);
   if (aw){ g.fillStyle = '#FFC53D'; g.font = '700 34px "JetBrains Mono", ui-monospace, monospace'; g.fillText(`ID ${aw.code}`, W/2, 1236); }
