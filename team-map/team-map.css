@@ -477,7 +477,7 @@
 .h-coincard .btn-primary{background:#C81F68;}
 .h-coincard .h-awid{background:rgba(255,255,255,.12);color:#FFC945;}
 .h-coincard .row{justify-content:center;flex-wrap:wrap;}
-.h-holo{--hc-w:max(180px,min(280px,68vw,calc((100svh - 350px) / 1.4)));}
+.h-holo{--hc-w:max(180px,min(280px,68vw,calc((100svh - 315px) / 1.4)));}
 #badges.h-coin-open{overflow:hidden;}
 @media (max-width:760px){ .h-coinbox{padding:12px;} .h-coincard{padding:14px 14px 12px;} }
 .h-hint{font-size:12px;margin-top:8px !important;}
@@ -551,7 +551,7 @@
 .h-splash-bar{position:absolute;left:0;bottom:0;height:6px;width:100%;background:#FFC53D;transform-origin:left;animation:h-countdown linear forwards;}
 /* mở huy hiệu */
 .h-splash-eye{font-family:var(--font-caption);text-transform:uppercase;letter-spacing:.1em;font-size:clamp(13px,2.4vw,16px);color:#9FE7F7;margin:0 0 4px;}
-.h-splash-holo{--hc-w:max(180px,min(300px,70vw,calc((100svh - 390px) / 1.4)));}
+.h-splash-holo{--hc-w:max(180px,min(300px,70vw,calc((100svh - 355px) / 1.4)));}
 #h-splash.hs-badge .h-splash-txt{color:#E6E0FA;}
 .h-splash-row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:20px;}
 .h-splash-btn{min-width:150px;min-height:48px;padding:12px 22px;border-radius:999px;border:0;background:#FFC53D;color:#1C1033;font:800 15px/1 var(--font-body);cursor:pointer;}
@@ -573,9 +573,9 @@
 .h-awid.wait{color:var(--ink-faint);font-weight:500;}
 .h-awslot{display:block;}
 .h-awline{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:8px 0 2px;}
-.h-awline .h-awid{font-size:14px;margin:0;}
+.h-awline .h-awid{font-size:17px;padding:5px 12px;margin:0;}
 .h-splash-code{margin:10px 0 0;}
-.h-splash-code .h-awid{background:rgba(255,255,255,.14);color:#FFC53D;font-size:16px;}
+.h-splash-code .h-awid{background:rgba(255,255,255,.14);color:#FFC53D;font-size:18px;padding:5px 12px;}
 
 /* (để cuối file cho thắng các luật bottom sheet phía trên) ≤ 640px có thanh tab dưới đáy (cao 64px): mọi bottom sheet nằm ngay trên thanh, không che menu.
    Thanh tab được đặt cao hơn khung game (team-map.html) để menu "⋯ Thêm" mở được cả khi đang có sheet. */

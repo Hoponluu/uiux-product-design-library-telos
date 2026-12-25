@@ -9,7 +9,7 @@
   const SHOT = { x:4, y:-14 };                       // góc cố định của "Lưu ảnh" (độ): dải sáng đi qua tên huy hiệu
   const W = 300, H = 420, S = 3;                     // khổ thẻ (đơn vị thẻ) và độ phân giải bản khắc
   const CX = 150, CY = 160, R_IMG = 83;              // tâm và bán kính hình huy hiệu
-  const NAME_Y = 320, NAME_W = 256;                  // tâm khối tên, bề rộng tối đa
+  const NAME_Y = 320, NAME_W = 256, CODE_Y = 388;                  // tâm khối tên, bề rộng tối đa
   const FONT = '"Be Vietnam Pro", system-ui, sans-serif';
   const LOGO = ['M9.34 12.3C9.34 13.92 10.67 15.25 12.29 15.25C13.91 15.25 15.24 13.92 15.24 12.3C15.24 10.68 13.91 9.35 12.29 9.35C10.67 9.35 9.34 10.68 9.34 12.3Z',
     'M2.74 6.8C5.4 2.21 10.96 0.17 15.89 1.89L15.53 2.88C13.7 2.26 11.69 2.15 9.71 2.68C4.98 3.95 1.91 8.39 2.38 13.24L3.65 13.11C3.24 8.88 5.92 5.02 10.05 3.9C14.17 2.81 18.42 4.81 20.2 8.67L21.34 8.15C20.35 6.01 18.68 4.34 16.7 3.38L17.54 1.19L16.96 0.93C11.3 -1.42 4.7 0.82 1.64 6.14C-1.43 11.47 -0.08 18.3 4.78 22.03L5.56 21.01C1.2 17.67 0 11.54 2.74 6.8Z',
@@ -170,6 +170,8 @@ void main(){
 .hc-face canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
 .hc-t{position:absolute;left:0;right:0;margin:0;text-align:center;line-height:1.4;font-weight:600;text-shadow:0 0 .4em #1B126D,0 0 .4em #1B126D;}
 .hc-cap{font-size:${u(11.5)};letter-spacing:.12em;text-transform:uppercase;transform:translateY(-50%);}
+.hc-code{font:700 ${u(19)}/1.3 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.03em;color:#FFC945;transform:translateY(-50%);text-shadow:0 0 .35em #140C52,0 0 .35em #140C52,0 0 .7em #140C52;}
+.hc-code.wait{font-weight:500;font-size:${u(14)};color:#D9D2F2;}
 .hc-name{top:${u(NAME_Y)};transform:translateY(-50%);color:transparent;text-shadow:none;font-weight:800;}
 .hc-name span{display:block;white-space:nowrap;}
 .hc-img{position:absolute;left:${u(CX - R_IMG)};top:${u(CY - R_IMG)};width:${u(R_IMG * 2)};height:${u(R_IMG * 2)};box-sizing:border-box;border-radius:50%;border:${u(5)} solid var(--rim,#FFC945);background:var(--rim,#FFC945);object-fit:cover;}
@@ -181,9 +183,6 @@ void main(){
 .hc-turn{position:absolute;inset:-6px;z-index:2;padding:0;background:none;border:0;border-radius:20px;cursor:grab;touch-action:pan-y;-webkit-tap-highlight-color:transparent;}
 .hc-turn:active{cursor:grabbing;}
 .hc-turn:focus-visible{outline:3px solid #FFC945;outline-offset:2px;}
-.hc-pause{min-height:44px;padding:6px 14px;border:0;background:none;color:#D9D2F2;font:600 13px/1.4 ${FONT};text-decoration:underline;text-underline-offset:3px;cursor:pointer;}
-.hc-pause:focus-visible{outline:2px solid #FFC945;border-radius:8px;}
-.hc-pause[hidden]{display:none;}
 @media (prefers-reduced-motion:reduce){.hc-in.go{animation:none;}}`;
   let styled = false;
   function assets(){ if (styled) return; styled = true;
@@ -199,20 +198,22 @@ void main(){
     host.classList.add('hcard'); host.textContent = '';
     const stage = node('div', 'hc-stage'), inner = node('div', 'hc-in' + (o.intro ? ' go' : '')), sheet = node('div', 'hc-sheet');
     const front = node('div', 'hc-face hc-front'), back = node('div', 'hc-face hc-back', { 'aria-hidden':'true' });
-    const turn = node('button', 'hc-turn', { type:'button', 'aria-pressed':'false' }), pause = node('button', 'hc-pause', { type:'button', 'aria-pressed':'false' });
+    const turn = node('button', 'hc-turn', { type:'button', 'aria-pressed':'false' });
     const cap = (t, y) => { const p = node('div', 'hc-t hc-cap'); p.style.top = u(y); p.textContent = t; return p; };
-    const CAPS = [[L('Huy hiệu · Product Map', 'Badge · Product Map'), 32], ['TELOS Academy', 392]];
+    const CAP = [L('Huy hiệu · Product Map', 'Badge · Product Map'), 32];
+    const code = node('div', 'hc-t hc-code');               // mã huy hiệu ở mặt trước; huy hiệu không có mã thì hiện TELOS Academy
     const img = node('img', 'hc-img', { alt:'', crossorigin:'anonymous', draggable:'false' }), title = node('div', 'hc-t hc-name'), info = node('div', 'hc-info');
-    front.append(...CAPS.map(c => cap(c[0], c[1])), img, title); back.append(info, cap('TELOS Academy', 392));
-    sheet.append(node('div', 'hc-core'), front, back); inner.append(sheet, turn); stage.append(inner); host.append(stage, pause);
+    code.style.top = u(CODE_Y); front.append(cap(CAP[0], CAP[1]), img, title, code); back.append(info, cap('TELOS Academy', CODE_Y));
+    sheet.append(node('div', 'hc-core'), front, back); inner.append(sheet, turn); stage.append(inner); host.append(stage);
 
     // --- nội dung ---
     img.onerror = () => { const alt = logoFace(badge.rim, 512).toDataURL(); if (img.src !== alt) img.src = alt; };   // hình lỗi / chưa cho CORS → logo
     function fill(){
       img.style.setProperty('--rim', badge.rim); img.src = badge.image || logoFace(badge.rim, 512).toDataURL();
       title.textContent = ''; title.style.fontSize = u(name.size); title.style.lineHeight = name.lh / name.size;
-      name.lines.forEach((l, i) => { const s = node('span'); s.textContent = l + (i < name.lines.length - 1 ? ' ' : ''); title.append(s); }); fillBack(); }
-    function fillBack(){
+      name.lines.forEach((l, i) => { const s = node('span'); s.textContent = l + (i < name.lines.length - 1 ? ' ' : ''); title.append(s); }); fillCode(); }
+    function fillCode(){
+      code.textContent = serial || wait || 'TELOS Academy'; code.className = 'hc-t ' + (serial ? 'hc-code' : wait ? 'hc-code wait' : 'hc-cap');
       info.textContent = ''; const add = (tag, t, cls) => { if (t){ const n = node(tag, cls); n.textContent = t; info.append(n); } };
       add('b', badge.name); const d = iso && o.dateText ? o.dateText(iso) : ''; add('span', d && `${L('Đạt ngày', 'Earned on')} ${d}`);
       if (serial) add('code', serial); else add('code', wait, 'wait'); }
@@ -233,12 +234,11 @@ void main(){
     if (document.fonts && document.fonts.load){ fontReady(); const css = [...document.querySelectorAll('link[href*="wght@500;600;800"]')].pop(); if (css && !css.sheet) css.addEventListener('load', fontReady, { once:true }); }
 
     // --- chuyển động ---
-    const st = { x:0, y:o.intro && !calmMode() ? -380 : -14, vx:0, vy:0 }, held = { x:4, y:-12 };
-    let face = 0, aim = null, drag = null, keys = null, paused = false, running = false, last = 0, clock = 0, away = -1e9, seen = true, frames = 0, slow = 0, dragged = false, px, py;
+    const st = { x:0, y:o.intro && !calmMode() ? -380 : -14, vx:0, vy:0 };
+    let face = 0, aim = null, drag = null, keys = null, running = false, last = 0, clock = 0, away = -1e9, seen = true, frames = 0, slow = 0, dragged = false, px, py;
     function step(dt, now){
       let tx = 0, ty = face * 180;
       if (aim){ tx = aim.x; ty += aim.y; } else if (keys){ tx = keys.x; ty += keys.y; }
-      else if (paused){ tx = held.x; ty += held.y; }
       else if (!calmMode() && now - away > IDLE.wait){ clock += dt; tx = IDLE.x[0] * Math.sin(clock * IDLE.x[1] * 2); ty += IDLE.y[0] * Math.sin(clock * IDLE.y[1] * 2 - 1.2); }
       for (let n = 0; n < 4; n++){ const h = dt / 4, [kx, cx] = HOLO.springX, [ky, cy] = HOLO.springY;
         st.vx += (kx * (tx - st.x) - cx * st.vx) * h; st.x += st.vx * h;
@@ -285,9 +285,6 @@ void main(){
       e.preventDefault(); e.stopPropagation(); keys = keys || { x:0, y:0 }; aim = null;
       keys.x = clamp(keys.x + k[0] * KEY, -HOLO.tiltX, HOLO.tiltX); keys.y = clamp(keys.y + k[1] * KEY, -HOLO.tiltY, HOLO.tiltY); });
     turn.addEventListener('blur', () => { keys = null; away = performance.now(); });
-    const pauseText = () => { pause.textContent = paused ? L('Cho đung đưa tiếp', 'Resume swaying') : L('Dừng đung đưa', 'Stop swaying'); pause.setAttribute('aria-pressed', paused); pause.hidden = calmMode(); };
-    pause.addEventListener('click', () => { paused = !paused; if (paused){ held.x = st.x; held.y = clamp(st.y - face * 180, -HOLO.tiltY, HOLO.tiltY); } pauseText(); }); pauseText();
-    still.addEventListener('change', pauseText);
     draw(); wake();
 
     // --- ảnh tĩnh mặt trước ở góc cố định (dùng cho "Lưu ảnh"): canvas nền trong, cao h px ---
@@ -301,7 +298,9 @@ void main(){
       g.save(); g.beginPath(); g.arc(CX, CY, R_IMG - 5, 0, 7); g.clip(); const n = Math.min(img.naturalWidth, img.naturalHeight), D = (R_IMG - 5) * 2;
       if (n) g.drawImage(img, (img.naturalWidth - n) / 2, (img.naturalHeight - n) / 2, n, n, CX - D / 2, CY - D / 2, D, D); g.restore();
       g.fillStyle = '#F4F1FF'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `600 11.5px ${FONT}`; if ('letterSpacing' in g) g.letterSpacing = '1.4px';
-      CAPS.forEach(([t, y]) => g.fillText(t.toUpperCase(), CX, y));
+      g.fillText(CAP[0].toUpperCase(), CX, CAP[1]);
+      if (!serial) g.fillText('TELOS ACADEMY', CX, CODE_Y);
+      else { if ('letterSpacing' in g) g.letterSpacing = '.5px'; g.fillStyle = '#FFC945'; g.font = '700 19px "JetBrains Mono", ui-monospace, monospace'; g.shadowColor = '#140C52'; g.shadowBlur = 8 * k; g.fillText(serial, CX, CODE_Y); g.fillText(serial, CX, CODE_Y); g.shadowBlur = 0; }
       // phối cảnh xoay quanh trục đứng: chép từng dải dọc
       const a = SHOT.y * Math.PI / 180, cos = Math.cos(a), sin = Math.sin(a), d = 1300 / 280 * w, out = newCanvas(Math.ceil(w * 1.06), Math.ceil(h * 1.08)), x = out.getContext('2d'), mid = out.width / 2;
       x.imageSmoothingQuality = 'high';
@@ -309,9 +308,9 @@ void main(){
       return out;
     }
     return { snapshot,
-      setSerial(code){ serial = code || ''; fillBack(); },
+      setSerial(c){ serial = c || ''; fillCode(); },
       update(nb){ const renamed = nb.name !== badge.name; badge = nb; if (renamed) name = fitName(nb.name); fill(); if (renamed) etch(0); },   // CMS: sửa tên / màu / hình xong cập nhật ngay
-      destroy(){ if (!alive) return; alive = false; if (io) io.disconnect(); document.removeEventListener('visibilitychange', onVis); still.removeEventListener('change', pauseText); if (ink) ink.lose(); host.textContent = ''; } };
+      destroy(){ if (!alive) return; alive = false; if (io) io.disconnect(); document.removeEventListener('visibilitychange', onVis); if (ink) ink.lose(); host.textContent = ''; } };
   }
   window.TM_COIN = { logoFace, card };
 })();

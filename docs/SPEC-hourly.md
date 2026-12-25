@@ -373,8 +373,9 @@ Huy hiệu 8 dùng **chuỗi thắng liên tiếp** chứ không phải "chưa t
 - Code: `team-map/team-map.coin.js`, hàm `TM_COIN.card(host, huy_hiệu, ngày_đạt, tuỳ_chọn)`. Dùng WebGL2 + CSS 3D, không cần Three.js. Chỉ tạo khi mở, huỷ khi đóng.
 - Dùng ở màn "Mở huy hiệu mới", trình xem và bản xem trước trong CMS. Lưới huy hiệu giữ ảnh 2D tĩnh.
 - Mặt trước: cung logo TELOS (lớp chìm), vòng xoắn (lớp giữa), viền dập quanh hình và tên huy hiệu (lớp nổi). `image_url` cắt tròn, giữ màu gốc, không phủ foil. `rim_color` là viền quanh hình.
+- Mã huy hiệu in rõ ở chân mặt trước, vì cần khi đổi quà. Huy hiệu không có mã thì chỗ này ghi TELOS Academy.
 - Mặt sau: logo, tên, ngày đạt và mã huy hiệu bằng mực thường.
-- Rê chuột để nghiêng, kéo để xoay, bấm hoặc Enter để lật, phím mũi tên nghiêng 6°. Để yên thì đung đưa chậm, có nút dừng.
+- Rê chuột để nghiêng, kéo để xoay, bấm hoặc Enter để lật, phím mũi tên nghiêng 6°. Để yên thì đung đưa chậm (không có nút dừng, theo yêu cầu chủ dự án).
 - `prefers-reduced-motion`: tắt đung đưa, trôi màu và cú xoay. Không có WebGL2: foil thành gradient tĩnh.
 - Hình tải với `crossOrigin = 'anonymous'`. Bucket chưa cho phép CORS thì thẻ hiện logo TELOS thay hình.
 
