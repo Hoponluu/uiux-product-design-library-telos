@@ -218,7 +218,6 @@ function renderBadges(){
 let preview = null;
 function badgeFromForm(){ const fv = X.fv, rim = HEX.test(fv('b_rim')) ? fv('b_rim') : '#FFC53D';
   return { id:F().id || 'preview', name:fv('b_name'), desc:fv('b_desc'), image:F().image || null, rim }; }
-function loadThree(){ return window.THREE ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js'; s.onload = res; s.onerror = () => rej(new Error('Không tải được Three.js')); document.head.appendChild(s); }); }
 function openBadge(id){
   const b = id ? S.hourly.badges.find(x => x.id === id) : null, en = X.enOf(b), p = (b && b.params) || {};
   S.hform = { kind:'h-badge', orig:b, id:b ? b.id : '', image:b ? b.image_url : null };
@@ -227,11 +226,11 @@ function openBadge(id){
     <div class="form-row"><div class="form-group"><label>Tên *</label><input class="form-control" name="b_name" value="${esc(b ? b.name : '')}"/></div>
       <div class="form-group"><label>Id *</label><input class="form-control" name="b_id" value="${esc(b ? b.id : '')}" ${b ? 'readonly' : ''} placeholder="vd: trum-giao-viec"/><div class="form-hint">${b ? 'Không đổi được (tiến độ người chơi lưu theo id)' : 'Tự tạo từ tên'}</div></div></div>
     <div class="form-group"><label>Mô tả trên thẻ</label><textarea class="form-control" name="b_desc" rows="2">${esc(b ? b.description || '' : '')}</textarea></div>
-    <div class="form-group"><label>Hình mặt đồng xu</label><div class="tm-row"><input type="file" accept="image/png,image/webp,image/jpeg" data-act-change="b-upload" name="b_file"/>
+    <div class="form-group"><label>Hình huy hiệu trên thẻ</label><div class="tm-row"><input type="file" accept="image/png,image/webp,image/jpeg" data-act-change="b-upload" name="b_file"/>
       <button type="button" class="tm-link" data-act="h-badge-noimg">Bỏ hình</button></div>
       <div class="form-hint">PNG hoặc WebP vuông, khuyến nghị 1024 × 1024, tối đa 1 MB, nội dung chính nằm trong hình tròn nội tiếp. Trống thì dùng logo TELOS.</div>
       <div class="form-hint" data-imgstate>${b && b.image_url ? 'Đang dùng: ' + esc(b.image_url) : 'Chưa có hình'}</div></div>
-    <div class="form-row"><div class="form-group"><label>Màu viền</label><div class="tm-row"><input type="color" name="b_rimpick" value="${esc(b ? b.rim_color : '#FFC53D')}"/><input class="form-control" name="b_rim" value="${esc(b ? b.rim_color : '#FFC53D')}" maxlength="7"/></div></div>
+    <div class="form-row"><div class="form-group"><label>Màu viền quanh hình</label><div class="tm-row"><input type="color" name="b_rimpick" value="${esc(b ? b.rim_color : '#FFC53D')}"/><input class="form-control" name="b_rim" value="${esc(b ? b.rim_color : '#FFC53D')}" maxlength="7"/></div></div>
       <div class="form-group"><label>Thứ tự</label><input class="form-control" type="number" name="b_sort" value="${b ? b.sort_order : S.hourly.badges.length + 1}"/></div></div>
     <div class="tm-section">Điều kiện mở</div>
     <div class="form-row"><div class="form-group"><label>Loại điều kiện *</label><select class="form-control" name="b_type">${H.CONDITIONS.map(c => `<option value="${c}"${(b ? b.condition_type : 'wins') === c ? ' selected' : ''}>${esc(COND_LABEL[c])}</option>`).join('')}</select></div>
@@ -252,12 +251,11 @@ function openBadge(id){
       <div class="form-group"><label>Ghi chú</label><input class="form-control" name="b_rnote" value="${esc(b ? b.reward_note || '' : '')}"/></div>
       <div class="form-group"><label>Link nhận quà</label><input class="form-control" name="b_rurl" value="${esc(b ? b.reward_url || '' : '')}" placeholder="https://..."/></div></details>
     <details class="tm-en" open><summary class="tm-section">Tiếng Anh · trang /en/team-map</summary>${X.enInput('en_bname', 'Tên (tiếng Anh)', en.name)}${X.enInput('en_bdesc', 'Mô tả (tiếng Anh)', en.description, 2)}</details>
-    </div><div class="tm-badgeprev"><canvas class="tm-coinprev" width="260" height="260"></canvas><div class="form-hint">Xem trước · kéo để xoay</div></div></div>`,
+    </div><div class="tm-badgeprev"><div class="tm-holoprev"></div><div class="form-hint">Xem trước · kéo để xoay, bấm để lật</div></div></div>`,
     `<button class="btn-cancel" data-act="close">Huỷ</button><button class="btn-save" data-act="h-badge-save">Lưu</button>`);
   showCondFields();
-  loadThree().then(() => { const cv = X.formRoot().querySelector('.tm-coinprev'); if (!cv || !window.TM_COIN) return;
-    if (preview) preview.destroy(); preview = TM_COIN.scene(cv, badgeFromForm(), new Date().toISOString(), { dateText:d => new Date(d).toLocaleDateString('vi-VN') }); })
-    .catch(e => toast(e.message, true));
+  const box = X.formRoot().querySelector('.tm-holoprev'); if (preview) preview.destroy();
+  preview = box && window.TM_COIN ? TM_COIN.card(box, badgeFromForm(), new Date().toISOString(), { dateText:d => new Date(d).toLocaleDateString('vi-VN'), serial:'TL-000000-MẪU' }) : null;
 }
 function showCondFields(){
   const root = X.formRoot(), t = X.fv('b_type'), on = { action:t !== 'all_actions' && t !== 'event', threshold:['wins','distinct_characters','flawless_wins','win_streak','fail_count'].includes(t),
@@ -536,6 +534,7 @@ function onInput(e){
   if (t.dataset.hsearch){ const q = t.value.trim().toLowerCase(); X.formRoot().querySelectorAll(`[data-hlist="${t.dataset.hsearch}"] .tm-chip`).forEach(ch => { ch.hidden = q && !ch.dataset.name.includes(q); }); return true; }
   if (t.dataset.hrel !== undefined){ const n = X.formRoot().querySelectorAll('[data-hrel]:checked').length; X.formRoot().querySelector('[data-relc]').textContent = n; return true; }
   if (!S.hform || S.hform.kind !== 'h-badge') return false;
+  if (t.name === 'b_name') refreshPreview();
   if (t.name === 'b_rimpick'){ X.formRoot().querySelector('[name="b_rim"]').value = t.value; refreshPreview(); return true; }
   if (t.name === 'b_rim'){ if (HEX.test(t.value)) X.formRoot().querySelector('[name="b_rimpick"]').value = t.value; refreshPreview(); return true; }
   if (t.name === 'b_name' && !S.hform.orig){ X.formRoot().querySelector('[name="b_id"]').value = X.toSlug(t.value); return true; }

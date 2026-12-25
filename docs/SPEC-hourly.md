@@ -2,7 +2,7 @@
 
 Tài liệu này dành cho Claude Code trong repo **uiux-library**, nơi hệ thống Team Map (trang game + CMS + các bảng `tm_*`) đã chạy theo `SPEC.md` và `SPEC-agency.md`.
 
-Việc cần làm: thêm một loại nhiệm vụ ngắn do nhân vật **Nhân Lưu** giao, mỗi giờ đổi một lần, có dạng "**làm [hành động] với [nhân vật]**". Hoàn thành nhiệm vụ giúp người chơi mở **huy hiệu ẩn** dạng đồng xu 3D, chụp hình lại để khoe.
+Việc cần làm: thêm một loại nhiệm vụ ngắn do nhân vật **Nhân Lưu** giao, mỗi giờ đổi một lần, có dạng "**làm [hành động] với [nhân vật]**". Hoàn thành nhiệm vụ giúp người chơi mở **huy hiệu ẩn** dạng thẻ hologram 3D, chụp hình lại để khoe.
 
 File đi kèm: **`seed-hourly.json`** chứa cấu hình, cấp bậc nhân vật, 8 hành động, lời thoại, câu hỏi trắc nghiệm và 10 huy hiệu mẫu. Nếu tài liệu và JSON lệch nhau thì **JSON là chuẩn**.
 
@@ -17,7 +17,7 @@ Tên bảng, tên cột theo `SPEC.md` gốc. Nếu repo đã đặt tên khác 
 | Đăng nhập | **Không có.** Tiến độ và huy hiệu lưu trên trình duyệt (localStorage). |
 | Đổi quà | Chưa làm. CMS chỉ chừa sẵn các trường quà để team ngoài nhập sau. |
 | Khoe huy hiệu | Nút "Lưu ảnh" xuất một thẻ ảnh PNG để người chơi tự đăng. |
-| Huy hiệu | Đồng xu 3D xoay được, hình do admin upload dán lên mặt đồng xu. |
+| Huy hiệu | Thẻ hologram 3D xoay được, hình do admin upload nằm giữa mặt trước. |
 | Số hành động | 8 (mục 5). Đã bỏ "oẳn tù tì" và "nhại theo". |
 | Từ ngữ | Hành động nói xấu gọi là **"nấu xói"** ở mọi chỗ người chơi nhìn thấy. |
 | Daily quest cũ | Loại `daily` trong `tm_quests` không dùng nữa. Ẩn lựa chọn này khỏi CMS, giữ nguyên cột. |
@@ -118,8 +118,8 @@ Quy tắc chọn câu: ưu tiên câu riêng của nhân vật, không có thì 
 | `sort_order` | int | |
 | `name` | text | |
 | `description` | text | Câu hiện trên thẻ. |
-| `image_url` | text, nullable | Hình mặt đồng xu, admin upload (mục 8.4). Trống thì dùng logo TELOS. |
-| `rim_color` | text | Màu viền và mặt lưng đồng xu. Mặc định `#FFC53D`. |
+| `image_url` | text, nullable | Hình huy hiệu trên thẻ, admin upload (mục 8.4). Trống thì dùng logo TELOS. |
+| `rim_color` | text | Màu viền quanh hình huy hiệu. Mặc định `#FFC53D`. |
 | `condition_type` | text | Xem mục 6.3. |
 | `action_id` | FK → `tm_hourly_actions`, nullable | |
 | `threshold` | int, nullable | |
@@ -192,7 +192,7 @@ Nếu admin sửa dữ liệu làm danh sách cặp thay đổi thì nhiệm v�
 - **Thắng**: Nhân Lưu tự đi tới chỗ người chơi (dùng trạng thái NPC `quest` có sẵn), nói `win_text`, rồi hiện bảng kết quả. Người chơi không phải đi tìm ổng.
 - **Thua**: hiện `lose_text` ngay tại chỗ, có nút "Chơi lại". Chơi lại không giới hạn số lần.
 - Sau khi thắng, trong cùng lượt vẫn chơi lại được cho vui, nhưng chỉ `counted_wins_per_slot` lần thắng đầu được tính vào huy hiệu. Số lần **thua** luôn được tính (cần cho huy hiệu "Quả báo tới sớm").
-- Bảng kết quả: tên nhiệm vụ, kết quả, huy hiệu vừa mở (nếu có) với đồng xu 3D xoay ra, nút "Xem huy hiệu".
+- Bảng kết quả: tên nhiệm vụ, kết quả, huy hiệu vừa mở (nếu có) với thẻ hologram bay vào, nút "Xem huy hiệu".
 
 ## 5. Tám mini-game
 
@@ -357,7 +357,7 @@ Loại điều kiện là danh sách cố định trong code. CMS chọn loại,
 
 Huy hiệu 8 dùng **chuỗi thắng liên tiếp** chứ không phải "chưa từng bị bắt", để người chơi vẫn lấy được cả 8 lẫn 9.
 
-## 7. Màn huy hiệu và đồng xu 3D
+## 7. Màn huy hiệu và thẻ hologram 3D
 
 ### 7.1 Bộ sưu tập
 
@@ -366,18 +366,21 @@ Huy hiệu 8 dùng **chuỗi thắng liên tiếp** chứ không phải "chưa t
 - Huy hiệu chưa mở và `is_hidden = true`: hình tròn đen, tên "???", không hiện điều kiện. Chưa mở và `is_hidden = false`: hình mờ, hiện tên và điều kiện.
 - Bấm vào huy hiệu đã mở → mở trình xem 3D.
 
-### 7.2 Trình xem 3D
+### 7.2 Trình xem 3D: thẻ hologram
 
-- Một canvas Three.js riêng (cùng bản r128 đang dùng), chỉ tạo khi mở, huỷ khi đóng.
-- Đồng xu: `CylinderGeometry` bán kính 1, dày 0,12, 64 cạnh, đặt đứng. Ba vật liệu: viền dùng `rim_color` có độ bóng kim loại; mặt trước dán `image_url`; mặt sau là nền `rim_color` với logo TELOS và ngày đạt được.
-- Hình mặt trước được cắt tròn bằng UV của nắp trụ, nên admin chỉ cần up hình vuông.
-- Tự xoay chậm quanh trục đứng. Kéo chuột hoặc vuốt để xoay theo tay, thả ra có quán tính rồi về lại tự xoay. Tôn trọng `prefers-reduced-motion`: không tự xoay.
-- Lần đầu mở huy hiệu (ngay sau khi đạt): đồng xu bay vào, xoay nhanh rồi chậm dần.
-- Tải texture với `crossOrigin = 'anonymous'`. Bucket lưu hình phải cho phép CORS, nếu không sẽ không xuất được ảnh.
+> Từ 12/2026 thẻ hologram thay cho đồng xu Three.js. Quy tắc gốc: component Hologram3DItem trong design system TELOS Academy Landing.
+
+- Code: `team-map/team-map.coin.js`, hàm `TM_COIN.card(host, huy_hiệu, ngày_đạt, tuỳ_chọn)`. Dùng WebGL2 + CSS 3D, không cần Three.js. Chỉ tạo khi mở, huỷ khi đóng.
+- Dùng ở màn "Mở huy hiệu mới", trình xem và bản xem trước trong CMS. Lưới huy hiệu giữ ảnh 2D tĩnh.
+- Mặt trước: cung logo TELOS (lớp chìm), vòng xoắn (lớp giữa), viền dập quanh hình và tên huy hiệu (lớp nổi). `image_url` cắt tròn, giữ màu gốc, không phủ foil. `rim_color` là viền quanh hình.
+- Mặt sau: logo, tên, ngày đạt và mã huy hiệu bằng mực thường.
+- Rê chuột để nghiêng, kéo để xoay, bấm hoặc Enter để lật, phím mũi tên nghiêng 6°. Để yên thì đung đưa chậm, có nút dừng.
+- `prefers-reduced-motion`: tắt đung đưa, trôi màu và cú xoay. Không có WebGL2: foil thành gradient tĩnh.
+- Hình tải với `crossOrigin = 'anonymous'`. Bucket chưa cho phép CORS thì thẻ hiện logo TELOS thay hình.
 
 ### 7.3 Nút "Lưu ảnh"
 
-- Xuất một thẻ PNG 1080 × 1350, vẽ bằng canvas 2D: nền theo token TELOS, đồng xu ở **đúng góc đang xoay** (render một khung rồi `drawImage` từ canvas 3D), tên huy hiệu, câu mô tả, ngày đạt, logo TELOS và địa chỉ `uiux-library.nhanluu.com`.
+- Xuất một thẻ PNG 1080 × 1350, vẽ bằng canvas 2D: nền theo token TELOS, thẻ hologram ở **một góc nghiêng cố định** (`card.snapshot()`, tên huy hiệu nằm trên thẻ), câu mô tả, ngày đạt, logo TELOS và địa chỉ `uiux-library.nhanluu.com`.
 - Trên điện thoại: nếu trình duyệt hỗ trợ `navigator.share` với file thì mở bảng chia sẻ; không thì tải file về.
 - Tên file: `telos-huy-hieu-<id>.png`.
 - Chỉ dùng được với huy hiệu đã mở.
@@ -412,7 +415,7 @@ Thêm nhóm trường "Nhiệm vụ theo giờ":
 - Danh sách kéo thả đổi thứ tự; thêm, sửa, xoá, bật tắt.
 - Form: tên, mô tả, **upload hình**, màu viền, loại điều kiện, hành động, ngưỡng, tham số (hiện đúng ô cần cho loại điều kiện đã chọn), ẩn hay hiện, và nhóm "Quà" (tiêu đề, ghi chú, link, trạng thái).
 - Upload: PNG hoặc WebP vuông, khuyến nghị 1024 × 1024, tối đa 1 MB, nội dung chính nằm trong hình tròn nội tiếp. Lưu vào Supabase Storage theo cách repo đang upload hình **[XÁC NHẬN TRONG REPO]**; bucket đọc công khai và bật CORS.
-- Bên cạnh form có **bản xem trước đồng xu 3D** dùng chính trình xem ở mục 7.2.
+- Bên cạnh form có **bản xem trước thẻ hologram** dùng chính trình xem ở mục 7.2.
 - Xoá huy hiệu: người chơi đã có huy hiệu đó sẽ không còn thấy nó. Cảnh báo trước khi xoá, khuyên tắt thay vì xoá.
 
 ### 8.5 Excel
@@ -467,8 +470,8 @@ Hình huy hiệu không đi qua Excel; cột "Link hình" chỉ nhận URL đã 
 11. Thắng lần hai trong cùng lượt không làm tăng số liệu huy hiệu; thua thì vẫn tăng số lần thua.
 12. Bị bắt quả tang nấu xói 3 lần → mở "Quả báo tới sớm". Tải lại trang, huy hiệu vẫn còn.
 13. Huy hiệu ẩn chưa mở chỉ hiện bóng đen và "???".
-14. Đồng xu 3D tự xoay, kéo để xoay được bằng chuột và bằng ngón tay, hình admin upload hiện đúng trên mặt trước.
-15. "Lưu ảnh" tải về PNG 1080 × 1350 có đồng xu, tên, mô tả, ngày, logo TELOS.
+14. Thẻ hologram đung đưa, kéo để xoay được bằng chuột và bằng ngón tay, hình admin upload hiện đúng trên mặt trước.
+15. "Lưu ảnh" tải về PNG 1080 × 1350 có thẻ hologram, tên, mô tả, ngày, logo TELOS.
 16. CMS: upload hình huy hiệu → bản xem trước 3D cập nhật → mở game thấy hình mới. Tắt một hành động → nó biến mất khỏi khối "Đang chạy".
 17. Excel: export rồi import lại ngay ra "0 thêm · 0 cập nhật · 0 lỗi" trên cả các sheet mới.
 18. Chặn localStorage (chế độ riêng tư) → game và mini-game vẫn chạy, chỉ không lưu huy hiệu, không có lỗi trên console.
