@@ -116,7 +116,10 @@ ${noindex ? '' : `<link rel="canonical" href="${url}">\n${alts}`}
 <meta name="twitter:image" content="${SITE}/Thumb.png">
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-PFSCQRQZM6"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-PFSCQRQZM6');</script>
-<link rel="stylesheet" href="/glossary/glossary.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap">
+<link rel="stylesheet" href="/glossary/library.css">
 <link rel="stylesheet" href="/nav/site-nav.css">
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}
 </head>

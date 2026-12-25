@@ -1,3 +1,4 @@
+/* Bản cũ, CHỈ trang Hành trình (api/_lib/journey.js) còn dùng. Trang thuật ngữ đã chuyển sang glossary/library.css. */
 /* Trang thuật ngữ (/thuat-ngu/<slug>, /en/glossary/<slug>) và mục lục A–Z.
    Phần header (#tabs, #tab-pill, #nav-overlay) giống trang chủ và Product Map. */
 html { -webkit-text-size-adjust: 100%; }
