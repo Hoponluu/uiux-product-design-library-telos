@@ -149,6 +149,9 @@ ${embed ? '<base target="_blank">' : ''}
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-PFSCQRQZM6');
 document.documentElement.classList.remove('no-js');try{if(localStorage.getItem('telos-theme')==='dark')document.documentElement.classList.add('jx-dark')}catch(e){}</script>
 <link rel="preconnect" href="https://vvpqhsglgtfwjklvlvuh.supabase.co">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@600;700;800;900&display=swap">
 <link rel="stylesheet" href="/glossary/glossary.css">
 <link rel="stylesheet" href="/nav/site-nav.css">
 <link rel="stylesheet" href="/journey/journey.css">
