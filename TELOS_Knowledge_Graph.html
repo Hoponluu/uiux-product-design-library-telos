@@ -356,23 +356,13 @@ body.dark #graph-3d canvas { filter: saturate(1.5) brightness(1.2); }
 #fc-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
 #fc-progress, #fc-score { color: var(--tl-text); font-size: 15px; font-weight: 700; }
 #fc-score span { color: var(--tl-ok); font-weight: 900; }
-.fc-card {
-  width: 100%; height: 380px; border-radius: var(--tl-r-xl); box-shadow: var(--tl-shadow-hover);
-  position: relative; overflow: hidden; margin-bottom: 18px; transform-origin: center center;
-}
-.fc-face { position: absolute; inset: 0; padding: 32px; display: flex; flex-direction: column; }
-#fc-front  { opacity: 1; pointer-events: auto; }
-#fc-back   { opacity: 0; pointer-events: none; }
-.card-revealed #fc-front { opacity: 0; pointer-events: none; }
-.card-revealed #fc-back  { opacity: 1; pointer-events: auto; }
-.fc-front-desc { font-size: 24px; font-weight: 800; color: #fff; line-height: 1.35; flex: 1; }
-.fc-back-desc { font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.92); line-height: 1.5; }
-.fc-back-answer-wrap { flex: 1; display: flex; align-items: center; }
-.fc-back-answer-link, .fc-back-answer-text { font-size: clamp(30px,8vw,40px); font-weight: 900; letter-spacing: -.02em; color: #fff; line-height: 1.12; word-break: break-word; }
-.fc-back-answer-link { text-decoration: underline; text-underline-offset: 6px; text-decoration-thickness: 3px; cursor: pointer; }
-.fc-front-badge, .fc-back-badge { font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: rgba(255,255,255,0.9); margin-top: auto; padding-top: 20px; }
-/* thẻ vàng: chữ indigo */
-.fc-card.group-khai-niem :is(.fc-front-desc, .fc-front-badge, .fc-back-desc, .fc-back-answer-link, .fc-back-answer-text, .fc-back-badge) { color: var(--tl-indigo-deep); }
+/* thẻ hologram: team-map/team-map.coin.js (tuỳ chọn quiz). Bề rộng theo chiều cao màn hình để ô trả lời không bị đẩy khuất */
+.fc-card { --hc-w: min(100%, max(250px, min(320px, (100svh - 400px) * .714))); }
+#fc-header, #fc-verdict, #fc-input-area { position: relative; z-index: 1; }   /* nằm trên quầng sáng của thẻ */
+#fc-game { overflow-x: clip; margin: 0 -20px; padding: 0 20px; }
+.fc-article { display: block; padding: 12px 0; text-align: center; font-size: 16px; font-weight: 700; color: var(--tl-link); text-decoration: underline; text-underline-offset: 4px; }
+.fc-article[hidden] { display: none; }
+.fc-article:hover { color: var(--tl-accent); }
 #fc-verdict { min-height: 24px; font-size: 16px; font-weight: 800; margin-bottom: 14px; text-align: center; transition: opacity 0.2s; }
 #fc-input-area { display: flex; flex-direction: column; gap: 12px; }
 #fc-input {
@@ -392,7 +382,7 @@ body.dark #graph-3d canvas { filter: saturate(1.5) brightness(1.2); }
 #fc-result-score { font-size: 88px; font-weight: 900; letter-spacing: -.02em; color: var(--tl-title); line-height: 1; margin-bottom: 6px; }
 #fc-result-label { color: var(--tl-text); font-size: 16px; font-weight: 700; margin-bottom: 24px; }
 #fc-result-msg { color: var(--tl-text); font-size: 17px; margin-bottom: 32px; line-height: 1.5; }
-@media (max-width: 425px) { #fc-btn-check, #fc-btn-skip { padding: 12px 20px; font-size: 16px; } .fc-face { padding: 26px 24px; } .fc-front-desc { font-size: 21px; } }
+@media (max-width: 425px) { #fc-btn-check, #fc-btn-skip { padding: 12px 20px; font-size: 16px; } }
 
 /* ── GLOSSARY ────────────────────────────────────────────── */
 #panel-glossary {
@@ -749,21 +739,8 @@ body.dark .ascii-cell.fg { color: rgba(255,255,255,0.82); }
         <div id="fc-progress">Câu <span id="fc-cur">1</span> / 10</div>
         <div id="fc-score">Điểm: <span id="fc-pts">0</span> ✓</div>
       </div>
-      <div class="fc-card" id="fc-card">
-        <div class="fc-face" id="fc-front">
-          <div class="fc-front-desc" id="fc-desc-front"></div>
-          <div class="fc-front-badge" id="fc-badge-front"></div>
-        </div>
-        <div class="fc-face" id="fc-back">
-          <div class="fc-back-desc" id="fc-desc-back"></div>
-          <div class="fc-back-answer-wrap">
-            <a class="fc-back-answer-link" id="fc-answer-link" target="_blank" style="display:none"></a>
-            <div class="fc-back-answer-text" id="fc-answer-text" style="display:none"></div>
-          </div>
-          <div class="fc-back-badge" id="fc-badge-back"></div>
-        </div>
-      </div>
-      <div id="fc-verdict"></div>
+      <div class="fc-card" id="fc-card"></div>
+      <div id="fc-verdict" role="status"></div>
       <div id="fc-input-area">
         <input id="fc-input" type="text" placeholder="Nhập tên khái niệm..." autocomplete="off" autocorrect="off" spellcheck="false"/>
         <div id="fc-actions">
@@ -771,6 +748,7 @@ body.dark .ascii-cell.fg { color: rgba(255,255,255,0.82); }
           <button id="fc-btn-skip" onclick="skipCard()">Bỏ qua →</button>
         </div>
         <button id="fc-btn-next" onclick="nextCard()">Câu tiếp theo →</button>
+        <a class="fc-article" id="fc-article" target="_blank" rel="noopener" hidden></a>
       </div>
     </div>
     <div id="fc-result" style="display:none">
@@ -985,6 +963,7 @@ body.dark .ascii-cell.fg { color: rgba(255,255,255,0.82); }
 </div>
 
 <script src="/supabase.config.js"></script>
+<script src="/team-map/team-map.coin.js" defer></script>
 <script src="https://unpkg.com/force-graph@1.51.4/dist/force-graph.min.js"></script>
 <script src="https://unpkg.com/3d-force-graph@1.73.4/dist/3d-force-graph.min.js"></script>
 <script>
@@ -1595,7 +1574,9 @@ function closeModal() {
 // ════════════════════════════════════════════════════════
 // FLASHCARD
 // ════════════════════════════════════════════════════════
-let deck=[], cur=0, score=0;
+let deck=[], cur=0, score=0, fcHolo=null;
+// màu nhãn trên thẻ hologram nền indigo (chữ nhãn màu indigo đậm nên tím vai trò phải sáng hơn CAT_COLOR)
+const FC_COLOR = { ...CAT_COLOR, 'vai-tro':'#B9A8F5' };
 
 function normalize(s){
   return s.toLowerCase().replace(/đ/gi,'d')
@@ -1620,22 +1601,13 @@ function startGame(){
 }
 
 function renderCard(){
-  const card=deck[cur], group=getRootGroup(card), col=CAT_COLOR[group]||'#555';
-  const cardEl=document.getElementById('fc-card');
+  const card=deck[cur], group=getRootGroup(card);
   document.getElementById('fc-cur').textContent=cur+1;
   document.getElementById('fc-pts').textContent=score;
-  cardEl.style.transition='none'; cardEl.style.transform='scaleX(1)';
-  cardEl.classList.remove('card-revealed','group-khai-niem');
-  void cardEl.offsetHeight;
-  cardEl.style.background=col;
-  if (group==='khai-niem') cardEl.classList.add('group-khai-niem');
-  document.getElementById('fc-desc-front').textContent=card.description;
-  document.getElementById('fc-badge-front').textContent=CAT_LABEL[group]||'';
-  document.getElementById('fc-desc-back').textContent=card.description;
-  document.getElementById('fc-badge-back').textContent=CAT_LABEL[group]||'';
-  const linkEl=document.getElementById('fc-answer-link'), textEl=document.getElementById('fc-answer-text');
-  if (card.url){linkEl.textContent=card.name+' →';linkEl.href=card.url;linkEl.style.display='block';textEl.style.display='none';}
-  else{textEl.textContent=card.name;textEl.style.display='block';linkEl.style.display='none';}
+  const quiz={ text:card.description, tag:CAT_LABEL[group]||'Thuật ngữ', color:FC_COLOR[group]||'#40B0E0' };
+  if (fcHolo) fcHolo.ask(quiz);
+  else fcHolo=window.TM_COIN.card(document.getElementById('fc-card'), {}, null, { quiz, intro:true });
+  document.getElementById('fc-article').hidden=true;
   document.getElementById('fc-verdict').textContent='';
   document.getElementById('fc-verdict').style.color='';
   document.getElementById('fc-input').style.display='block';
@@ -1646,7 +1618,6 @@ function renderCard(){
 }
 
 function flip(correct){
-  const cardEl=document.getElementById('fc-card');
   document.getElementById('fc-input').style.display='none';
   document.getElementById('fc-actions').style.display='none';
   document.getElementById('fc-btn-next').style.display='block';
@@ -1655,14 +1626,9 @@ function flip(correct){
   else if(correct===false){vEl.textContent='✗ Chưa đúng';vEl.style.color='var(--tl-accent)';}
   else{vEl.textContent='→ Bỏ qua';vEl.style.color='var(--tl-text)';}
   document.getElementById('fc-pts').textContent=score;
-  cardEl.style.transition='transform 0.15s ease-in';
-  cardEl.style.transform='scaleX(0)';
-  cardEl.addEventListener('transitionend',function onMid(){
-    cardEl.removeEventListener('transitionend',onMid);
-    cardEl.style.transition='none'; cardEl.classList.add('card-revealed');
-    void cardEl.offsetHeight;
-    cardEl.style.transition='transform 0.15s ease-out'; cardEl.style.transform='scaleX(1)';
-  },{once:true});
+  const card=deck[cur], link=document.getElementById('fc-article');
+  fcHolo.reveal(card.name);
+  if (card.url){ link.textContent=`Đọc bài về ${card.name} →`; link.href=card.url; link.hidden=false; }
 }
 
 function checkAnswer(){
@@ -1678,6 +1644,7 @@ function nextCard(){cur++;if(cur>=deck.length)showResult();else renderCard();}
 function showResult(){
   track('flashcard_complete', { score: score, total: deck.length });
   document.getElementById('fc-game').style.display='none';
+  if (fcHolo){ fcHolo.destroy(); fcHolo=null; }   // trả lại context WebGL
   document.getElementById('fc-result').style.display='block';
   document.getElementById('fc-result-score').textContent=score;
   const msgs=['Cố gắng thêm nhé! Đọc bài và thử lại.','Cố gắng thêm nhé! Đọc bài và thử lại.',
@@ -1887,7 +1854,7 @@ document.addEventListener('click', e => {
 });
 
 document.addEventListener('keydown',e=>{
-  if (e.key!=='Enter') return;
+  if (e.key!=='Enter'||e.repeat||(e.target.closest&&e.target.closest('a,button'))) return;   // nút / link tự xử lý Enter
   const nxt=document.getElementById('fc-btn-next');
   if (nxt&&nxt.style.display==='block') nextCard();
   else if (document.getElementById('panel-flashcard').style.display!=='none') checkAnswer();

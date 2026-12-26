@@ -370,7 +370,7 @@ Huy hiệu 8 dùng **chuỗi thắng liên tiếp** chứ không phải "chưa t
 
 > Từ 12/2026 thẻ hologram thay cho đồng xu Three.js. Quy tắc gốc: component Hologram3DItem trong design system TELOS Academy Landing.
 
-- Code: `team-map/team-map.coin.js`, hàm `TM_COIN.card(host, huy_hiệu, ngày_đạt, tuỳ_chọn)`. Dùng WebGL2 + CSS 3D, không cần Three.js. Chỉ tạo khi mở, huỷ khi đóng.
+- Code: `team-map/team-map.coin.js`, hàm `TM_COIN.card(host, huy_hiệu, ngày_đạt, tuỳ_chọn)`. Dùng WebGL2 + CSS 3D, không cần Three.js. Chỉ tạo khi mở, huỷ khi đóng. Flashcard ở trang chủ dùng cùng hàm này với tuỳ chọn `quiz` (`ask`, `reveal`), nên sửa file này thì cả hai nơi đổi theo.
 - Dùng ở màn "Mở huy hiệu mới", trình xem và bản xem trước trong CMS. Lưới huy hiệu giữ ảnh 2D tĩnh.
 - Mặt trước: cung logo TELOS (lớp chìm), vòng xoắn (lớp giữa), viền dập quanh hình và tên huy hiệu (lớp nổi). `image_url` cắt tròn, giữ màu gốc, không phủ foil. `rim_color` là viền quanh hình.
 - Mã huy hiệu in rõ ở chân mặt trước, vì cần khi đổi quà. Huy hiệu không có mã thì chỗ này ghi TELOS Academy.
